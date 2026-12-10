@@ -1,8 +1,6 @@
 -- MATH PLUS initial schema
 -- Run in Supabase SQL Editor. Never put a service-role key in the Android app.
 
-create extension if not exists pgcrypto;
-
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default '',
@@ -50,7 +48,7 @@ create table if not exists public.classrooms (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references public.profiles(id) on delete cascade,
   name text not null check (char_length(name) between 1 and 100),
-  join_code text not null unique default upper(substr(encode(gen_random_bytes(6),'hex'),1,8)),
+  join_code text not null unique default upper(substr(replace(gen_random_uuid()::text,'-',''),1,8)),
   created_at timestamptz not null default now()
 );
 
