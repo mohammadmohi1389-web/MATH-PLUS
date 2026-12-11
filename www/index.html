@@ -211,7 +211,35 @@ async function loadProfile(){const {data:{user}}=await sb.auth.getUser();MP_USER
 async function mpAuth(mode){const email=$('#mpEmail').value.trim(),password=$('#mpPass').value,display=($('#mpDisplay')?.value||'').trim();const msg=$('#mpAuthMsg');if(!email||password.length<8){msg.textContent='ایمیل و رمز حداقل ۸ کاراکتری را وارد کن.';return}msg.textContent='در حال اتصال…';try{let out;if(mode==='signup')out=await sb.auth.signUp({email,password,options:{data:{display_name:display||email.split('@')[0]}}});else out=await sb.auth.signInWithPassword({email,password});if(out.error)throw out.error;if(mode==='signup'&&!out.data.session){msg.textContent='حساب ساخته شد؛ ایمیلت را تأیید کن، سپس وارد شو.';return}await loadProfile();S.tab=S.role==='t'?'teach':'home';TM=S.role==='t'?1:0;save();render();if(S.role==='t')loadRes();toast('ورود موفق بود')}catch(e){msg.textContent=e.message||'ورود انجام نشد'}}
 async function mpLogout(){await sb.auth.signOut();MP_USER=MP_PROFILE=null;MP_CLASS=null;out()}
 async function DB(){return sb} async function UID(){return MP_USER?.id||null}
-const welcome=()=>`<div class="card c" style="margin-top:7vh"><div class="logo">MATH <b>PLUS</b></div><small dir="ltr">ULTIMATE UNIVERSE • ONLINE</small><h2>ورود یا ساخت حساب</h2><p>برای همگام‌سازی اطلاعات، با ایمیل خود وارد شو.</p><input id="mpDisplay" maxlength="40" autocomplete="name" placeholder="نام نمایشی (فقط برای ثبت‌نام)"><input id="mpEmail" type="email" autocomplete="email" placeholder="ایمیل"><input id="mpPass" type="password" autocomplete="current-password" placeholder="رمز عبور؛ حداقل ۸ کاراکتر"><button class="btn" onclick="mpAuth('login')">ورود</button><button class="btn s" onclick="mpAuth('signup')">ساخت حساب دانش‌آموز</button><p class="er" id="mpAuthMsg"></p><small>حساب معلم پس از ثبت‌نام باید توسط مدیر پروژه تأیید و به نقش معلم ارتقا داده شود.</small></div>`;
+async function mpStudentJoin(){
+ const display=($('#mpDisplay')?.value||'').trim(),code=($('#mpStudentCode')?.value||'').trim().toUpperCase(),msg=$('#mpAuthMsg');
+ if(!/^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s‌-]{1,13}$/u.test(display)){msg.textContent='نام باید ۲ تا ۱۴ حرف باشد.';return}
+ if(!/^[A-Z0-9]{6,8}$/.test(code)){msg.textContent='کد کلاس ۶ تا ۸ حرف یا عددی را وارد کن.';return}
+ msg.textContent='در حال ورود به کلاس…';
+ try{
+  let {data:{session}}=await sb.auth.getSession();
+  if(session?.user&&!session.user.is_anonymous){
+   msg.textContent='این دستگاه با حساب معلم/ایمیل وارد شده؛ ابتدا از آن خارج شو.';return;
+  }
+  if(!session){
+   const anon=await sb.auth.signInAnonymously({options:{data:{display_name:display}}});
+   if(anon.error)throw anon.error;
+  }else{
+   const {error:metaError}=await sb.auth.updateUser({data:{display_name:display}});
+   if(metaError)throw metaError;
+  }
+  const {data:joined,error:joinError}=await sb.rpc('join_classroom',{p_join_code:code});
+  if(joinError)throw joinError;
+  const {data:{user},error:userError}=await sb.auth.getUser();
+  if(userError)throw userError;
+  const {error:profileError}=await sb.from('profiles').update({display_name:display}).eq('id',user.id);
+  if(profileError)throw profileError;
+  await loadProfile();
+  S.name=display;S.role='s';S.tab='home';TM=0;save();render();
+  toast('خوش آمدی! با موفقیت وارد کلاس شدی.');
+ }catch(e){msg.textContent=(e.message||'ورود دانش‌آموز انجام نشد')+(String(e.message||'').toLowerCase().includes('anonymous')?' — ورود ناشناس را در Supabase فعال کن.':'')}
+}
+const welcome=()=>`<div class="card c" style="margin-top:5vh"><div class="logo">MATH <b>PLUS</b></div><small dir="ltr">ULTIMATE UNIVERSE • ONLINE</small><h2>ورود به ریاضی‌پلاس</h2><div class="card"><h3>🎓 ورود دانش‌آموز</h3><p>بدون ایمیل و رمز عبور؛ فقط نام و کد کلاس معلم.</p><input id="mpDisplay" maxlength="14" autocomplete="name" placeholder="نام و نام خانوادگی"><input id="mpStudentCode" maxlength="8" autocapitalize="characters" placeholder="کد کلاس"><button class="btn" onclick="mpStudentJoin()">ورود به کلاس 🚀</button></div><div class="card"><h3>👨‍🏫 ورود معلم</h3><p>ورود امن معلم با ایمیل و رمز عبور.</p><input id="mpEmail" type="email" autocomplete="username" placeholder="ایمیل معلم"><input id="mpPass" type="password" autocomplete="current-password" placeholder="رمز عبور"><button class="btn s" onclick="mpAuth('login')">ورود معلم</button><button class="btn s" onclick="mpAuth('signup')">ساخت حساب معلم</button><p class="er" id="mpAuthMsg"></p><small>حساب معلم پس از ثبت‌نام باید توسط مدیر پروژه تأیید شود.</small></div></div>`;
 function tgate(){if(!MP_USER||MP_PROFILE?.role!=='teacher'){toast('برای ورود معلم، حساب تأییدشده معلم لازم است');return}TM=1;S.role='t';S.tab='teach';save();render();loadRes()}
 async function tpub(){const t=S.tch;if(!MP_USER||MP_PROFILE?.role!=='teacher')return toast('حساب معلم تأیید نشده است');if(!t.modes.length)return toast('یک حالت بازی انتخاب کن');if(!MP_CLASS){const {data,error}=await sb.from('classrooms').insert({teacher_id:MP_USER.id,name:S.pro.className||'کلاس من'}).select().single();if(error)return toast('ساخت کلاس ناموفق: '+error.message);MP_CLASS=data}const payload={id:Date.now(),t:t.t.trim(),m:t.m.trim(),lock:t.lock,md:t.modes,x:t.x,rw:t.rw,c:JSON.parse(JSON.stringify(S.cfg))};const {data,error}=await sb.from('assignments').insert({classroom_id:MP_CLASS.id,teacher_id:MP_USER.id,title:payload.t||'تمرین ریاضی',payload,is_published:true}).select().single();if(error)return toast('ذخیره تکلیف ناموفق: '+error.message);S.remoteAssignment=data.id;toast('تکلیف با موفقیت روی سرور فعال شد');sfx('up')}
 async function loadRes(){if(!MP_USER||MP_PROFILE?.role!=='teacher'){RES=false;return}const {data,error}=await sb.from('results').select('*,assignments!inner(title,teacher_id)').eq('assignments.teacher_id',MP_USER.id).order('created_at',{ascending:false});if(error){RES=false}else{RES=data.map(x=>({id:x.id,name:x.details?.name||'دانش‌آموز',t:x.assignments?.title||'',s:x.score,tp:x.details?.tp||x.score,ok:x.details?.ok||0,bad:x.details?.bad||0,n:1,at:new Date(x.created_at).getTime(),rw:x.details?.rw||[]}))}if(S.tab==='res')render()}
