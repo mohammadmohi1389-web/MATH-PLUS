@@ -180,3 +180,8 @@ create policy "profiles_update_own_name"
 on public.profiles for update to authenticated
 using (id = (select auth.uid()))
 with check (id = (select auth.uid()));
+
+-- Disable the superseded exposed helper RPCs from the initial schema.
+revoke all on function public.is_teacher() from public, anon, authenticated;
+revoke all on function public.owns_classroom(uuid) from public, anon, authenticated;
+revoke all on function public.is_classroom_member(uuid) from public, anon, authenticated;
