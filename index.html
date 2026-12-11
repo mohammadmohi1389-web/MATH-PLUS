@@ -213,7 +213,7 @@ async function mpLogout(){await sb.auth.signOut();MP_USER=MP_PROFILE=null;MP_CLA
 async function DB(){return sb} async function UID(){return MP_USER?.id||null}
 async function mpStudentJoin(){
  const display=($('#mpDisplay')?.value||'').trim(),code=($('#mpStudentCode')?.value||'').trim().toUpperCase(),msg=$('#mpAuthMsg');
- if(!okName(display)){msg.textContent='نام باید ۲ تا ۱۴ حرف باشد.';return}
+ if(!/^[\\p{L}\\p{M}][\\p{L}\\p{M}\\s‌-]{1,13}$/u.test(display)){msg.textContent='نام باید ۲ تا ۱۴ حرف باشد.';return}
  if(!/^[A-Z0-9]{6,8}$/.test(code)){msg.textContent='کد کلاس ۶ تا ۸ حرف یا عددی را وارد کن.';return}
  msg.textContent='در حال ورود به کلاس…';
  try{
