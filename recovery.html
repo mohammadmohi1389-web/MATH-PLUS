@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بازیابی رمز | MATH PLUS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 500px at 85% 0%,#312078,transparent 65%),#060a22;color:#eaf2ff;font-family:Tahoma,Arial,sans-serif}
+main{width:min(100%,440px);padding:26px;border:1px solid #ffffff30;border-radius:24px;background:#ffffff12;box-shadow:0 20px 60px #0008}
+h1{text-align:center;margin:0 0 8px}p{line-height:2;color:#c8d6f5;font-size:14px}
+input,button{width:100%;padding:14px;margin:8px 0;border-radius:13px;font:inherit}
+input{border:1px solid #ffffff40;background:#07112f;color:white;text-align:center}
+button{border:0;background:linear-gradient(120deg,#4de1ff,#8b5cf6);font-weight:bold;color:#06112a}
+#status{min-height:45px;color:#ffd45e;font-size:13px;line-height:1.8}
+#form{display:none}
+.logo{direction:ltr;text-align:center;font-weight:900;letter-spacing:2px;color:#4de1ff;margin-bottom:18px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body><main>
+<div class="logo">MATH PLUS</div>
+<h1>بازیابی رمز معلم</h1>
+<p>برای حساب معلم، یک رمز جدید با حداقل ۸ کاراکتر انتخاب کن. پس از ثبت رمز، به برنامه MATH PLUS برگرد و با رمز جدید وارد شو.</p>
+<div id="status">در حال بررسی لینک بازیابی…</div>
+<form id="form">
+<input id="password" type="password" minlength="8" autocomplete="new-password" placeholder="رمز جدید (حداقل ۸ کاراکتر)" required>
+<input id="confirm" type="password" minlength="8" autocomplete="new-password" placeholder="تکرار رمز جدید" required>
+<button type="submit">ثبت رمز جدید</button>
+</form>
+</main>
+<script>
+const SUPABASE_URL='https://xfgnwqqjanywwgnigbbp.supabase.co';
+const SUPABASE_KEY='sb_publishable__dOcBXM46kSbMa7lIUJtUA_PmEQSec8';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const form=document.getElementById('form'),status=document.getElementById('status');
+let recoveryReady=false;
+function ready(){recoveryReady=true;form.style.display='block';status.textContent='لینک معتبر است. رمز جدیدت را دو بار وارد کن.'}
+sb.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'||(session&&new URLSearchParams(location.hash.slice(1)).get('type')==='recovery'))ready();
+});
+(async()=>{
+ const {data:{session},error}=await sb.auth.getSession();
+ if(error){status.textContent='خطا در بررسی لینک: '+error.message;return}
+ if(session&&new URLSearchParams(location.hash.slice(1)).get('type')==='recovery')ready();
+ else if(!recoveryReady)status.textContent='لینک بازیابی هنوز تأیید نشده یا منقضی شده است. از داخل برنامه دوباره درخواست بازیابی بده.';
+})();
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const p=document.getElementById('password').value,c=document.getElementById('confirm').value;
+ if(p.length<8){status.textContent='رمز باید حداقل ۸ کاراکتر باشد.';return}
+ if(p!==c){status.textContent='دو رمز واردشده یکسان نیستند.';return}
+ if(!recoveryReady){status.textContent='ابتدا لینک بازیابی را از ایمیل باز کن.';return}
+ status.textContent='در حال ثبت رمز جدید…';
+ const {error}=await sb.auth.updateUser({password:p});
+ if(error){status.textContent='ثبت رمز انجام نشد: '+error.message;return}
+ await sb.auth.signOut();
+ form.style.display='none';
+ status.textContent='رمز با موفقیت تغییر کرد. حالا به برنامه MATH PLUS برگرد و با رمز جدید وارد شو.';
+});
+</script></body></html>
