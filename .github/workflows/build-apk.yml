@@ -9,7 +9,6 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
-      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: read
@@ -42,13 +41,58 @@ jobs:
       - name: Sync web app
         run: npx cap sync android
 
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug
+      - name: Prepare stable signing key
+        env:
+          MATHPLUS_KEYSTORE_BASE64: ${{ secrets.MATHPLUS_KEYSTORE_BASE64 }}
+          MATHPLUS_KEYSTORE_PASSWORD: ${{ secrets.MATHPLUS_KEYSTORE_PASSWORD }}
+          MATHPLUS_KEY_ALIAS: ${{ secrets.MATHPLUS_KEY_ALIAS }}
+          MATHPLUS_KEY_PASSWORD: ${{ secrets.MATHPLUS_KEY_PASSWORD }}
+        run: |
+          test -n "$MATHPLUS_KEYSTORE_BASE64"
+          test -n "$MATHPLUS_KEYSTORE_PASSWORD"
+          test -n "$MATHPLUS_KEY_ALIAS"
+          test -n "$MATHPLUS_KEY_PASSWORD"
+          echo "$MATHPLUS_KEYSTORE_BASE64" | base64 --decode > android/app/mathplus-release.jks
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          s = s.replace(
+              "    buildTypes {",
+              """    signingConfigs {
+                  release {
+                      storeFile file("mathplus-release.jks")
+                      storePassword System.getenv("MATHPLUS_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("MATHPLUS_KEY_ALIAS")
+                      keyPassword System.getenv("MATHPLUS_KEY_PASSWORD")
+                  }
+              }
 
-      - name: Upload APK
+              buildTypes {""",
+              1
+          )
+          s = s.replace(
+              "        release {",
+              """        release {
+                      signingConfig signingConfigs.release""",
+              1
+          )
+          s = s.replace("versionCode 1", "versionCode ${{ github.run_number }}")
+          s = s.replace('versionName "1.0"', 'versionName "1.0.${{ github.run_number }}"')
+          p.write_text(s)
+          PY
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          MATHPLUS_KEYSTORE_PASSWORD: ${{ secrets.MATHPLUS_KEYSTORE_PASSWORD }}
+          MATHPLUS_KEY_ALIAS: ${{ secrets.MATHPLUS_KEY_ALIAS }}
+          MATHPLUS_KEY_PASSWORD: ${{ secrets.MATHPLUS_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: MATH-PLUS-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: MATH-PLUS-signed-release
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
