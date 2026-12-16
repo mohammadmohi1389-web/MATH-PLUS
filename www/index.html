@@ -113,9 +113,8 @@ textarea{width:100%;min-height:84px;padding:10px;border-radius:14px;border:1px s
 /* Professional teacher tools */
 .kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.kpi .mini{padding:14px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.soft{font-size:12px;color:#b9c9e8}.teacher-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.teacher-tools .btn{font-size:14px;padding:12px 8px}.student-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff20}.student-row:last-child{border:0}.student-row .nm{flex:1}.tag{display:inline-block;padding:4px 8px;border-radius:9px;background:#ffffff18;font-size:12px}.danger{border-color:#ff718b!important;color:#ff9bad!important}
 @media print{body{background:#fff!important;color:#111!important}#app,nav,canvas,body::before{display:none!important}.print-sheet{display:block!important}}
-/* Performance: disable button motion to reduce interaction lag */
-.btn,.btn:active,.o,.o:active,.chip,.chip:active,nav button,nav button.on{animation:none!important;transition:none!important;transform:none!important}
-.btn::before,.btn::after,.o::after{animation:none!important;transition:none!important}
+/* Disable only press/movement effects on buttons; preserve visual styling and other animations */
+.btn:active,.o:active,nav button:active{transform:none!important;animation:none!important}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>window.MP_SUPABASE_URL='https://xfgnwqqjanywwgnigbbp.supabase.co';window.MP_SUPABASE_KEY='sb_publishable__dOcBXM46kSbMa7lIUJtUA_PmEQSec8';</script>
 </head><body><div id="live" class="sr" role="status" aria-live="polite"></div><div id="app"></div>
