@@ -72,9 +72,8 @@ jobs:
               1
           )
           s = s.replace(
-              "        release {",
-              """        release {
-                      signingConfig signingConfigs.release""",
+              "    buildTypes {\n        release {",
+              "    buildTypes {\n        release {\n            signingConfig signingConfigs.release",
               1
           )
           s = s.replace("versionCode 1", "versionCode ${{ github.run_number }}")
