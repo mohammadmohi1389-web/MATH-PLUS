@@ -95,3 +95,10 @@ jobs:
           name: MATH-PLUS-signed-release
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+
+      - name: Upload complete HTML game source
+        uses: actions/upload-artifact@v4
+        with:
+          name: MATH-PLUS-full-game-html
+          path: index.html
+          if-no-files-found: error
