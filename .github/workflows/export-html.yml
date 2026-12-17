@@ -1,0 +1,23 @@
+name: Export MATH PLUS HTML
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Upload complete HTML game
+        uses: actions/upload-artifact@v4
+        with:
+          name: MATH-PLUS-full-game-html
+          path: index.html
+          if-no-files-found: error
