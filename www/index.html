@@ -381,3 +381,4 @@ function rf(a,i){const e=i<0?null:a.querySelectorAll('button,input,textarea,summ
 if(window.PRE){const p=cleanPack(window.PRE);if(p){S.cls=p;applyCls();save()}}
 (async()=>{try{const {data:{session}}=await sb.auth.getSession();if(session){await loadProfile();TM=S.role==='t'?1:0;S.tab=S.role==='t'?'teach':'home';if(TM){loadRes();loadTeacherAssignments()}}else{S.name='';S.role='';TM=0}}catch(e){console.warn('Supabase init:',e)}render()})();
 </script></body></html>
+<!-- MATH PLUS handoff build: separate student practice and teacher assignments; animations retained; background music removed. -->
